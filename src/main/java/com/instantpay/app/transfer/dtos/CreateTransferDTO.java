@@ -17,8 +17,8 @@ public record CreateTransferDTO(
     String receiverEmail,
 
     @NotNull
-    @DecimalMin (value = "0.01")
-    @Digits (integer = 17, fraction = 2)
+    @DecimalMin(value = "0.01")
+    @Digits(integer = 17, fraction = 2)
     BigDecimal amount
 
 ) {}
