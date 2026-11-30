@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.instantpay.app.user.models.User;
 import com.instantpay.app.wallet.dtos.WalletDTO;
+import com.instantpay.app.wallet.exceptions.WalletNotFoundException;
 import com.instantpay.app.wallet.models.Wallet;
 import com.instantpay.app.wallet.repositories.WalletRepository;
 
@@ -30,7 +31,7 @@ public class WalletServiceImpl implements WalletService {
     @Override
     @Transactional(readOnly = true)
     public WalletDTO getWalletByUserId(UUID userId) {
-        Wallet wallet = walletRepository.findByUserId(userId).orElseThrow(() -> new RuntimeException("Wallet not found"));
+        Wallet wallet = walletRepository.findByUserId(userId).orElseThrow(() -> new WalletNotFoundException());
 
         return mapToDTO(wallet);
     }

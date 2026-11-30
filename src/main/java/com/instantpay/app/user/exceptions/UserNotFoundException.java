@@ -1,9 +1,11 @@
 package com.instantpay.app.user.exceptions;
 
+import com.instantpay.app.user.infra.ErrorMessages;
+
 public class UserNotFoundException extends RuntimeException {
     
     public UserNotFoundException() {
-        super("User not found");
+        super(ErrorMessages.USER_NOT_FOUND.getMessage());
     }
     public UserNotFoundException(String message) {
         super(message);

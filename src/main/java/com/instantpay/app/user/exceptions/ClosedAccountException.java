@@ -1,9 +1,11 @@
 package com.instantpay.app.user.exceptions;
 
+import com.instantpay.app.user.infra.ErrorMessages;
+
 public class ClosedAccountException  extends RuntimeException {
     
     public ClosedAccountException() {
-        super("Account is closed");
+        super(ErrorMessages.CLOSED_ACCOUNT.getMessage());
     }
     
     public ClosedAccountException(String message) {

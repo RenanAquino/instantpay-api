@@ -11,6 +11,7 @@ import com.instantpay.app.ledger.enums.EntryType;
 import com.instantpay.app.ledger.models.LedgerEntry;
 import com.instantpay.app.ledger.repositories.LedgerEntryRepository;
 import com.instantpay.app.transfer.models.Transfer;
+import com.instantpay.app.wallet.exceptions.WalletNotFoundException;
 import com.instantpay.app.wallet.models.Wallet;
 import com.instantpay.app.wallet.repositories.WalletRepository;
 
@@ -49,7 +50,7 @@ public class LedgerEntryServiceImpl implements LedgerEntryService {
     @Transactional(readOnly = true)
     public List<LedgerEntryDTO> listLedgerEntries(UUID userId) {
         Wallet wallet = walletRepository.findByUserId(userId)
-            .orElseThrow(() -> new IllegalArgumentException("Wallet not found"));
+            .orElseThrow(() -> new WalletNotFoundException());
 
         List<LedgerEntry> ledgerEntries = ledgerEntryRepository.findAllByWallet(wallet);
 
