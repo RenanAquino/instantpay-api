@@ -1,6 +1,8 @@
 
 package com.instantpay.app.transfer.infra;
 
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -14,6 +16,7 @@ import com.instantpay.app.transfer.exceptions.SameWalletTransferException;
 import com.instantpay.app.transfer.exceptions.TransferNotFoundException;
 
 @ControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class TransferExceptionHandler {
 
     private ResponseEntity<RestErrorMessage> buildResponse(HttpStatus status, String message) {

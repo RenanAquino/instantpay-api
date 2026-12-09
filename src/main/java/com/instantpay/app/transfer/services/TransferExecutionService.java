@@ -13,8 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.instantpay.app.ledger.services.LedgerEntryService;
 import com.instantpay.app.transfer.dtos.CreateTransferDTO;
 import com.instantpay.app.transfer.dtos.TransferResponseDTO;
+import com.instantpay.app.transfer.exceptions.IdempotencyKeyAlreadyExistsException;
+import com.instantpay.app.transfer.exceptions.InsufficientBalanceException;
+import com.instantpay.app.transfer.exceptions.InvalidTransferAmountException;
+import com.instantpay.app.transfer.exceptions.SameWalletTransferException;
 import com.instantpay.app.transfer.models.Transfer;
 import com.instantpay.app.transfer.repositories.TransferRepository;
+import com.instantpay.app.wallet.exceptions.WalletNotFoundException;
 import com.instantpay.app.wallet.models.Wallet;
 import com.instantpay.app.wallet.repositories.WalletRepository;
 
@@ -43,35 +48,29 @@ public class TransferExecutionService {
 
         if (data.amount() == null ||
             data.amount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException(
-                "Transfer amount must be greater than zero"
-            );
+            throw new InvalidTransferAmountException();
         }
 
         if (transferRepository.existsByIdempotencyKey(
             data.idempotencyKey()
         )) {
-            throw new IllegalArgumentException(
-                "Cannot create transfer: idempotency key already exists"
-            );
+            throw new IdempotencyKeyAlreadyExistsException();
         }
 
         Wallet sender = walletRepository
             .findByUserEmail(senderWalletEmail)
             .orElseThrow(() ->
-                new RuntimeException("Sender wallet not found")
+                new WalletNotFoundException("Sender wallet not found")
             );
 
         Wallet receiver = walletRepository
             .findByUserEmail(data.receiverEmail())
             .orElseThrow(() ->
-                new RuntimeException("Receiver wallet not found")
+                new WalletNotFoundException("Receiver wallet not found")
             );
 
         if (sender.getId().equals(receiver.getId())) {
-            throw new IllegalArgumentException(
-                "Cannot transfer to the same wallet"
-            );
+            throw new SameWalletTransferException();
         }
 
         List<UUID> walletIds = new ArrayList<>(
@@ -83,13 +82,13 @@ public class TransferExecutionService {
         Wallet firstWallet = walletRepository
             .findByIdForUpdate(walletIds.get(0))
             .orElseThrow(() ->
-                new RuntimeException("Wallet not found")
+                new WalletNotFoundException("Wallet not found")
             );
 
         Wallet secondWallet = walletRepository
             .findByIdForUpdate(walletIds.get(1))
             .orElseThrow(() ->
-                new RuntimeException("Wallet not found")
+                new WalletNotFoundException("Wallet not found")
             );
 
         Wallet senderWallet = firstWallet.getId().equals(sender.getId())
@@ -101,9 +100,7 @@ public class TransferExecutionService {
             : secondWallet;
 
         if (senderWallet.getBalance().compareTo(data.amount()) < 0) {
-            throw new IllegalArgumentException(
-                "Insufficient balance in sender's wallet"
-            );
+            throw new InsufficientBalanceException();
         }
 
         senderWallet.subtractBalance(data.amount());
