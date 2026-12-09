@@ -1,10 +1,10 @@
 # InstantPay API
 
-API REST desenvolvida em Java com Spring Boot para simular operações de pagamento inspiradas no Pix. O projeto foi construído como um monólito modular, com foco em regras de negócio, segurança, consistência de dados e controle de concorrência.
+A REST API built with Java and Spring Boot to simulate payment operations inspired by Brazil's Pix instant payment system. The project follows a modular monolith architecture, focusing on business rules, security, data consistency, and concurrency control.
 
-O objetivo é aplicar conceitos de desenvolvimento backend em um cenário que envolve gerenciamento de carteiras, transferências entre usuários e registro de movimentações financeiras.
+The goal is to apply backend development concepts in a scenario involving digital wallets, transfers between users, and financial transaction records.
 
-## Tecnologias
+## Technologies
 
 - Java 17
 - Spring Boot 4.1.1
@@ -16,23 +16,23 @@ O objetivo é aplicar conceitos de desenvolvimento backend em um cenário que en
 - Maven
 - Docker Compose
 
-## Funcionalidades
+## Features
 
-- Cadastro, consulta, atualização e encerramento de contas.
-- Autenticação de usuários utilizando JWT.
-- Criação automática de carteira para novos usuários.
-- Consulta de saldo da carteira.
-- Transferências entre carteiras utilizando o e-mail do destinatário como chave Pix.
-- Controle de idempotência para evitar processamento duplicado de transferências.
-- Bloqueio pessimista de carteiras durante transferências para reduzir problemas de concorrência.
-- Controle transacional das operações financeiras.
-- Registro de débitos e créditos em um ledger.
-- Consulta de transferências e histórico de movimentações.
-- Tratamento de exceções com respostas HTTP específicas.
+- User registration, retrieval, updates, and account closure.
+- JWT-based user authentication.
+- Automatic wallet creation for new users.
+- Wallet balance retrieval.
+- Transfers between wallets using the recipient's email address as a Pix key.
+- Idempotency control to prevent duplicate transfer processing.
+- Pessimistic wallet locking during transfers to reduce concurrency issues.
+- Transaction management for financial operations.
+- Debit and credit records stored in a ledger.
+- Transfer history and transaction record retrieval.
+- Exception handling with specific HTTP responses.
 
-## Organização do projeto
+## Project Structure
 
-O projeto segue uma arquitetura de monólito modular, separando as responsabilidades por domínio.
+The project follows a modular monolith architecture, separating responsibilities by domain.
 
 ```text
 com.instantpay.app
@@ -44,46 +44,46 @@ com.instantpay.app
 └── shared
 ```
 
-Cada módulo concentra suas próprias responsabilidades, como controllers, services, repositories, models, DTOs e exceções.
+Each module contains its own responsibilities, such as controllers, services, repositories, models, DTOs, and exceptions.
 
-## Como executar
+## Getting Started
 
-### Pré-requisitos
+### Prerequisites
 
 - Java 17
-- Docker e Docker Compose
-- Maven (opcional, pois o projeto inclui Maven Wrapper)
+- Docker and Docker Compose
+- Maven (optional, since the project includes the Maven Wrapper)
 
-### 1. Clonar o repositório
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/RenanAquino/instantpay-api.git
 cd instantpay-api
 ```
 
-### 2. Iniciar o MySQL
+### 2. Start MySQL
 
-O projeto possui um arquivo `compose.yaml` para iniciar uma instância do MySQL 8.4.
+The project includes a `compose.yaml` file to start a MySQL 8.4 instance.
 
 ```bash
 docker compose up -d
 ```
 
-Configurações do banco utilizadas pelo Compose:
+Database configuration used by Docker Compose:
 
-| Configuração | Valor |
+| Setting | Value |
 |---|---|
-| Banco de dados | `instantpay` |
-| Usuário | `instantpay` |
-| Senha | `instantpay` |
-| Porta | `3306` |
+| Database | `instantpay` |
+| Username | `instantpay` |
+| Password | `instantpay` |
+| Port | `3306` |
 | Root password | `root` |
 
-Essas credenciais são destinadas ao ambiente local de desenvolvimento.
+These credentials are intended for local development only.
 
-### 3. Configurar a aplicação
+### 3. Configure the application
 
-Configure a conexão com o MySQL nas propriedades da aplicação:
+Configure the MySQL connection in the application properties:
 
 ```properties
 spring.datasource.url=jdbc:mysql://localhost:3306/instantpay
@@ -91,11 +91,11 @@ spring.datasource.username=instantpay
 spring.datasource.password=instantpay
 ```
 
-Configure também o segredo utilizado na geração e validação dos tokens JWT, conforme a configuração esperada pelo `TokenService`.
+Also configure the secret used to generate and validate JWT tokens, according to the configuration expected by `TokenService`.
 
-As migrations do banco são gerenciadas pelo Flyway.
+Database migrations are managed by Flyway.
 
-### 4. Executar a aplicação
+### 4. Run the application
 
 Linux/macOS:
 
@@ -109,139 +109,139 @@ Windows:
 mvnw.cmd spring-boot:run
 ```
 
-Por padrão, a API fica disponível em:
+By default, the API is available at:
 
 ```text
 http://localhost:8080
 ```
 
-## Endpoints
+## API Endpoints
 
-As rotas protegidas exigem autenticação e devem receber o token JWT no cabeçalho:
+Protected endpoints require authentication. Include the JWT in the request header:
 
 ```http
-Authorization: Bearer SEU_TOKEN
+Authorization: Bearer YOUR_TOKEN
 ```
 
-### Autenticação
+### Authentication
 
-| Método | Rota | Descrição | Autenticação |
+| Method | Route | Description | Authentication |
 |---|---|---|---|
-| POST | `/api/auth/login` | Realiza login e retorna um token JWT | Não |
+| POST | `/api/auth/login` | Authenticates a user and returns a JWT | No |
 
-### Usuários
+### Users
 
-| Método | Rota | Descrição | Autenticação |
+| Method | Route | Description | Authentication |
 |---|---|---|---|
-| POST | `/api/users` | Cadastra um usuário | Não |
-| GET | `/api/users` | Consulta o usuário autenticado | Sim |
-| PUT | `/api/users` | Atualiza os dados do usuário | Sim |
-| PATCH | `/api/users/close` | Encerra a conta do usuário | Sim |
+| POST | `/api/users` | Registers a new user | No |
+| GET | `/api/users` | Retrieves the authenticated user's information | Yes |
+| PUT | `/api/users` | Updates user information | Yes |
+| PATCH | `/api/users/close` | Closes the user's account | Yes |
 
-### Carteiras
+### Wallets
 
-| Método | Rota | Descrição | Autenticação |
+| Method | Route | Description | Authentication |
 |---|---|---|---|
-| GET | `/api/wallets` | Consulta a carteira do usuário autenticado | Sim |
+| GET | `/api/wallets` | Retrieves the authenticated user's wallet | Yes |
 
-### Transferências
+### Transfers
 
-| Método | Rota | Descrição | Autenticação |
+| Method | Route | Description | Authentication |
 |---|---|---|---|
-| POST | `/api/transfers` | Realiza uma transferência | Sim |
-| GET | `/api/transfers` | Lista as transferências do usuário | Sim |
-| GET | `/api/transfers/{transferId}` | Consulta uma transferência específica | Sim |
+| POST | `/api/transfers` | Creates a transfer | Yes |
+| GET | `/api/transfers` | Lists the user's transfers | Yes |
+| GET | `/api/transfers/{transferId}` | Retrieves a specific transfer | Yes |
 
 ### Ledger
 
-| Método | Rota | Descrição | Autenticação |
+| Method | Route | Description | Authentication |
 |---|---|---|---|
-| GET | `/api/ledger-entries` | Consulta as movimentações da carteira | Sim |
+| GET | `/api/ledger-entries` | Retrieves wallet transaction records | Yes |
 
-## Exemplos de utilização
+## Usage Examples
 
-Os exemplos abaixo utilizam `curl`.
+The following examples use `curl`.
 
-### Criar usuário
+### Register a user
 
 ```bash
 curl -X POST http://localhost:8080/api/users \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "João",
-    "email": "joao@email.com",
-    "password": "senha123"
+    "name": "John",
+    "email": "john@example.com",
+    "password": "password123"
   }'
 ```
 
-### Realizar login
+### Log in
 
 ```bash
 curl -X POST http://localhost:8080/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "joao@email.com",
-    "password": "senha123"
+    "email": "john@example.com",
+    "password": "password123"
   }'
 ```
 
-A resposta contém o token JWT, que deverá ser utilizado nas próximas requisições.
+The response contains a JWT that must be included in subsequent authenticated requests.
 
-### Realizar transferência
+### Make a transfer
 
 ```bash
 curl -X POST http://localhost:8080/api/transfers \
-  -H "Authorization: Bearer SEU_TOKEN" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "idempotencyKey": "550e8400-e29b-41d4-a716-446655440000",
-    "receiverEmail": "destinatario@email.com",
+    "receiverEmail": "recipient@example.com",
     "amount": 10.00
   }'
 ```
 
-A chave de idempotência deve ser um UUID único para cada operação. Reutilizar uma chave já processada impede a criação de uma transferência duplicada.
+The idempotency key must be a unique UUID for each operation. Reusing a key that has already been processed prevents the creation of a duplicate transfer.
 
-## Regras de negócio
+## Business Rules
 
-- Cada usuário possui uma carteira.
-- O e-mail do usuário é utilizado como chave para recebimento de transferências.
-- Não são permitidas transferências para a própria carteira.
-- O valor da transferência deve ser maior que zero.
-- O remetente precisa possuir saldo suficiente.
-- Cada transferência possui uma chave de idempotência única.
-- As operações de transferência são executadas dentro de uma transação.
-- As carteiras são bloqueadas durante a execução da transferência, seguindo uma ordem de aquisição dos bloqueios para reduzir o risco de deadlocks.
-- Cada transferência concluída gera dois lançamentos no ledger: um débito na carteira de origem e um crédito na carteira de destino.
+- Each user has one wallet.
+- The user's email address is used as the key for receiving transfers.
+- Transfers to the same wallet are not allowed.
+- Transfer amounts must be greater than zero.
+- The sender must have sufficient funds.
+- Each transfer has a unique idempotency key.
+- Transfer operations are executed within a database transaction.
+- Wallets are locked during transfers. Locks are acquired in a consistent order to reduce the risk of deadlocks.
+- Each completed transfer generates two ledger entries: a debit from the sender's wallet and a credit to the recipient's wallet.
 
-## Testes
+## Tests
 
-Para executar os testes automatizados:
+Run the automated tests with:
 
 ```bash
 ./mvnw test
 ```
 
-Além dos testes automatizados, os principais fluxos da API foram verificados utilizando requisições HTTP com `curl`, incluindo:
+In addition to automated tests, the main API flows were validated using HTTP requests with `curl`, including:
 
-- Cadastro e autenticação de usuários.
-- Consulta de usuários e carteiras.
-- Transferência com saldo suficiente.
-- Tentativa de transferência sem saldo suficiente.
-- Consulta de transferências.
-- Consulta dos lançamentos no ledger.
-- Atualização e encerramento de contas.
+- User registration and authentication.
+- User and wallet retrieval.
+- Successful transfers.
+- Transfers with insufficient funds.
+- Transfer history retrieval.
+- Ledger entry retrieval.
+- User updates and account closure.
 
-## Observações
+## Notes
 
-O InstantPay é um projeto de estudo e portfólio. Ele simula operações de pagamento e não realiza transações financeiras reais.
+InstantPay is a learning and portfolio project. It simulates payment operations and does not process real financial transactions.
 
-As credenciais do Docker Compose são destinadas exclusivamente ao desenvolvimento local. Não devem ser utilizadas em ambientes de produção.
+The Docker Compose credentials are intended exclusively for local development and must not be used in production environments.
 
-## Autor
+## Author
 
 **Renan Aquino**
 
 - GitHub: [RenanAquino](https://github.com/RenanAquino)
 - LinkedIn: [Renan Aquino](https://www.linkedin.com/in/renan-vct-aquino)
-- Portfólio: [devrenanaquino.vercel.app](https://devrenanaquino.vercel.app)
+- Portfolio: [devrenanaquino.vercel.app](https://devrenanaquino.vercel.app)
