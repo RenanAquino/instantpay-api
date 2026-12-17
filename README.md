@@ -13,6 +13,8 @@ The goal is to apply backend development concepts in a scenario involving digita
 - JWT (Auth0 Java JWT)
 - MySQL 8.4
 - Flyway
+- Spring Modulith (module boundary verification)
+- springdoc-openapi (Swagger UI)
 - Maven
 - Docker Compose
 
@@ -29,6 +31,7 @@ The goal is to apply backend development concepts in a scenario involving digita
 - Debit and credit records stored in a ledger.
 - Transfer history and transaction record retrieval.
 - Exception handling with specific HTTP responses.
+- Interactive API documentation with Swagger UI.
 
 ## Project Structure
 
@@ -36,15 +39,26 @@ The project follows a modular monolith architecture, separating responsibilities
 
 ```text
 com.instantpay.app
-├── auth
-├── user
-├── wallet
-├── transfer
-├── ledger
-└── shared
+├── auth        login endpoint
+├── security    JWT filter, token service, Spring Security and OpenAPI config
+├── user        accounts; public API: UserAccounts, AuthenticatedUser, UserCreatedEvent
+├── payments    wallet, transfer and ledger
+└── shared      common error responses (open module)
 ```
 
-Each module contains its own responsibilities, such as controllers, services, repositories, models, DTOs, and exceptions.
+```mermaid
+flowchart LR
+    auth -->|uses| security
+    auth -->|uses| user
+    security -->|uses| user
+    payments -->|uses| user
+    payments -.->|listens to UserCreatedEvent| user
+    security & user & payments --> shared
+```
+
+Each module exposes only the types in its root package. Entities, repositories and services live in subpackages and are internal to the module. Modules refer to each other by ID (`UUID`), never by entity.
+
+These boundaries are enforced by [Spring Modulith](https://spring.io/projects/spring-modulith): `ModularityTests` fails the build if a module reaches into another module's internals or if a dependency cycle appears. The same test generates PlantUML diagrams of the modules in `target/spring-modulith-docs/`.
 
 ## Getting Started
 
@@ -81,19 +95,15 @@ Database configuration used by Docker Compose:
 
 These credentials are intended for local development only.
 
-### 3. Configure the application
+### 3. Configuration
 
-Configure the MySQL connection in the application properties:
+No changes are needed to run locally. `application.properties` already points to the Docker Compose database, and Flyway creates the schema on startup.
 
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/instantpay
-spring.datasource.username=instantpay
-spring.datasource.password=instantpay
+The JWT signing secret is read from the `JWT_SECRET` environment variable. When it is not set, a development default is used, which is fine locally but must be replaced anywhere else:
+
+```bash
+export JWT_SECRET=your-own-long-random-secret
 ```
-
-Also configure the secret used to generate and validate JWT tokens, according to the configuration expected by `TokenService`.
-
-Database migrations are managed by Flyway.
 
 ### 4. Run the application
 
@@ -114,6 +124,16 @@ By default, the API is available at:
 ```text
 http://localhost:8080
 ```
+
+### 5. Explore the API with Swagger UI
+
+Open [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) to browse and call every endpoint from the browser.
+
+1. Create a user with `POST /api/users`.
+2. Log in with `POST /api/auth/login` and copy the `token` from the response.
+3. Click **Authorize**, paste the token (without the `Bearer` prefix) and confirm.
+
+Protected endpoints now send the token automatically. The raw OpenAPI document is available at `/v3/api-docs`.
 
 ## API Endpoints
 
@@ -187,6 +207,15 @@ curl -X POST http://localhost:8080/api/auth/login \
 
 The response contains a JWT that must be included in subsequent authenticated requests.
 
+### Add balance for local testing
+
+Every wallet starts with a zero balance and the API has no deposit endpoint yet. To try a successful transfer locally, add balance to a wallet directly in the database:
+
+```bash
+docker exec instantpay-mysql mysql -uinstantpay -pinstantpay instantpay \
+  -e "UPDATE wallets w JOIN users u ON u.id = w.user_id SET w.balance = 100.00 WHERE u.email = 'john@example.com';"
+```
+
 ### Make a transfer
 
 ```bash
@@ -214,6 +243,22 @@ The idempotency key must be a unique UUID for each operation. Reusing a key that
 - Wallets are locked during transfers. Locks are acquired in a consistent order to reduce the risk of deadlocks.
 - Each completed transfer generates two ledger entries: a debit from the sender's wallet and a credit to the recipient's wallet.
 
+## Design Decisions
+
+**Pessimistic locking instead of optimistic locking.** In a transfer, contention on the same wallet is the expected case, not the exception. Waiting for a row lock (`SELECT ... FOR UPDATE`) is cheaper and simpler than detecting a conflict and retrying the whole operation.
+
+**Locks acquired in a fixed order.** Both wallets are locked in ascending ID order. If A sends to B while B sends to A, both transactions request the same lock first, so they wait for each other instead of deadlocking.
+
+**Idempotency key on every transfer.** Network retries are normal for payment clients. The key is unique in the database, so the same request can be sent twice without moving money twice; the second call returns `409 Conflict`.
+
+**Failed transfers recorded in a separate transaction.** A failed transfer rolls back its own transaction. The failure is written with `REQUIRES_NEW`, so the record of the attempt survives that rollback and the history shows what was tried.
+
+**Double-entry ledger.** The wallet balance is the current state; the ledger is the history that explains it. Every completed transfer writes one debit and one credit, so balances can always be reconciled against ledger entries.
+
+**Wallet, transfer and ledger in one module.** These three change together inside a single database transaction. Splitting them into separate modules would force each one to expose its internals to the others, so they form the `payments` module.
+
+**Wallet created through an event.** When a user signs up, the `user` module publishes `UserCreatedEvent` and `payments` creates the wallet. The listener runs synchronously in the same transaction, so a failure rolls the new user back too, and `user` does not need to know that wallets exist.
+
 ## Tests
 
 Run the automated tests with:
@@ -221,6 +266,8 @@ Run the automated tests with:
 ```bash
 ./mvnw test
 ```
+
+The suite includes unit tests for the services and `ModularityTests`, which verifies the module boundaries with Spring Modulith.
 
 In addition to automated tests, the main API flows were validated using HTTP requests with `curl`, including:
 
