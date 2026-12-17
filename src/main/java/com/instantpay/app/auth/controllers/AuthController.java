@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.instantpay.app.auth.dtos.AuthDTO;
 import com.instantpay.app.auth.dtos.LoginResponseDTO;
 import com.instantpay.app.security.TokenService;
-import com.instantpay.app.user.models.User;
+import com.instantpay.app.user.AuthenticatedUser;
 
 import jakarta.validation.Valid;
 
@@ -33,7 +33,7 @@ public class AuthController {
 
         var auth = authManager.authenticate(usernamePassword);
 
-        var token = tokenService.generateToken((User)auth.getPrincipal());
+        var token = tokenService.generateToken(((AuthenticatedUser) auth.getPrincipal()).getId());
 
         return ResponseEntity.ok(new LoginResponseDTO(token));
     }

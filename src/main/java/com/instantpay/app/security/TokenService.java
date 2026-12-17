@@ -1,6 +1,7 @@
 package com.instantpay.app.security;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -9,7 +10,6 @@ import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTCreationException;
 import com.auth0.jwt.exceptions.JWTVerificationException;
-import com.instantpay.app.user.models.User;
 
 @Service
 public class TokenService {
@@ -17,12 +17,12 @@ public class TokenService {
     @Value("${jwt.secret}")
     private String jwtSecret;
     
-    public String generateToken(User user) {
+    public String generateToken(UUID userId) {
         try {
             Algorithm algorithm = Algorithm.HMAC256(jwtSecret);
             String token = JWT.create()
                 .withIssuer("auth-api")
-                .withSubject(user.getId().toString())
+                .withSubject(userId.toString())
                 .withExpiresAt(genExpirationDate())
                 .sign(algorithm);
             return token;

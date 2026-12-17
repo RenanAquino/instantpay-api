@@ -12,9 +12,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.instantpay.app.user.UserCreatedEvent;
 import com.instantpay.app.user.dtos.CreateUserDTO;
 import com.instantpay.app.user.dtos.UpdateUserDTO;
 import com.instantpay.app.user.dtos.UserDTO;
@@ -22,7 +24,6 @@ import com.instantpay.app.user.enums.AccountStatus;
 import com.instantpay.app.user.exceptions.ClosedAccountException;
 import com.instantpay.app.user.models.User;
 import com.instantpay.app.user.repositories.UserRepository;
-import com.instantpay.app.wallet.services.WalletService;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
@@ -34,7 +35,7 @@ class UserServiceImplTest {
     private PasswordEncoder passwordEncoder;
 
     @Mock
-    private WalletService walletService;
+    private ApplicationEventPublisher events;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -62,7 +63,7 @@ class UserServiceImplTest {
         assertEquals("encodedPassword", savedUser.getPassword());
         assertEquals(AccountStatus.ACTIVE, savedUser.getAccountStatus());
 
-        verify(walletService).createWallet(savedUser);
+        verify(events).publishEvent(new UserCreatedEvent(savedUser.getId()));
 
         assertEquals("user", result.name());
         assertEquals("user@gmail.com", result.email());
@@ -84,7 +85,7 @@ class UserServiceImplTest {
         );
 
         verify(userRepository, never()).save(any(User.class));
-        verifyNoInteractions(passwordEncoder, walletService);
+        verifyNoInteractions(passwordEncoder, events);
     }
 
     @Test

@@ -8,9 +8,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.instantpay.app.user.exceptions.UserNotFoundException;
-import com.instantpay.app.user.models.User;
-import com.instantpay.app.user.repositories.UserRepository;
+import com.instantpay.app.user.UserAccounts;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -21,11 +19,11 @@ import jakarta.servlet.http.HttpServletResponse;
 public class SecurityFilter extends OncePerRequestFilter {
 
     private TokenService tokenService;
-    private UserRepository userRepository;
+    private UserAccounts userAccounts;
 
-    public SecurityFilter(TokenService tokenService, UserRepository userRepository) {
+    public SecurityFilter(TokenService tokenService, UserAccounts userAccounts) {
         this.tokenService = tokenService;
-        this.userRepository = userRepository;
+        this.userAccounts = userAccounts;
     }
 
     @Override
@@ -37,8 +35,7 @@ public class SecurityFilter extends OncePerRequestFilter {
        if (token != null) {
             var subject = tokenService.validateToken(token);
 
-            User user = userRepository.findById(UUID.fromString(subject))
-                .orElseThrow(() -> new UserNotFoundException());
+            var user = userAccounts.loadUserById(UUID.fromString(subject));
 
             var authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
 

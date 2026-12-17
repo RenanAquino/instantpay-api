@@ -2,11 +2,13 @@ package com.instantpay.app.user.services;
 
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.instantpay.app.user.UserCreatedEvent;
 import com.instantpay.app.user.dtos.CreateUserDTO;
 import com.instantpay.app.user.dtos.UpdateUserDTO;
 import com.instantpay.app.user.dtos.UserDTO;
@@ -15,19 +17,18 @@ import com.instantpay.app.user.exceptions.ClosedAccountException;
 import com.instantpay.app.user.exceptions.UserNotFoundException;
 import com.instantpay.app.user.models.User;
 import com.instantpay.app.user.repositories.UserRepository;
-import com.instantpay.app.wallet.services.WalletService;
 
 @Service
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final WalletService walletService;
+    private final ApplicationEventPublisher events;
 
-    public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder, WalletService walletService) {
+    public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder, ApplicationEventPublisher events) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.walletService = walletService;
+        this.events = events;
     }
 
     @Override
@@ -49,7 +50,7 @@ public class UserServiceImpl implements UserService {
         user.setPassword(passwordEncoder.encode(data.password()));
         userRepository.save(user);
         
-        walletService.createWallet(user);
+        events.publishEvent(new UserCreatedEvent(user.getId()));
 
         return mapToUserDTO(user);
     }

@@ -11,6 +11,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.instantpay.app.user.AuthenticatedUser;
 import com.instantpay.app.user.enums.AccountStatus;
 import com.instantpay.app.user.enums.UserRole;
 
@@ -35,7 +36,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @EqualsAndHashCode(of = "id")
-public class User implements UserDetails {
+public class User implements UserDetails, AuthenticatedUser {
     
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
